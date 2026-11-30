@@ -1,3 +1,4 @@
+import { rutaApi } from '../api';
 import { db, type Outbox } from './db';
 import {
   dispositivoId,
@@ -50,7 +51,7 @@ async function ejecutar() {
 
     let resp: Response;
     try {
-      resp = await fetch('/api/sync', {
+      resp = await fetch(rutaApi('/sync'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

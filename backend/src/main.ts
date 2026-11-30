@@ -14,9 +14,12 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.enableShutdownHooks();
 
-  // CORS sólo hace falta si la PWA se sirve desde otro dominio.
-  const origenes = process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean);
-  if (origenes?.length) app.enableCors({ origin: origenes });
+  // CORS: la PWA web comparte dominio y no lo necesita, pero el APK (Capacitor)
+  // sirve la interfaz desde https://localhost dentro del teléfono.
+  // CORS_ORIGINS agrega otros orígenes separados por coma.
+  const ORIGENES_APP_MOVIL = ['https://localhost', 'capacitor://localhost'];
+  const extra = process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean) ?? [];
+  app.enableCors({ origin: [...new Set([...ORIGENES_APP_MOVIL, ...extra])] });
 
   // En producción la API también sirve la PWA compilada: un solo servicio que desplegar.
   const webDir = process.env.WEB_DIR ?? join(__dirname, '..', '..', 'frontend', 'dist');

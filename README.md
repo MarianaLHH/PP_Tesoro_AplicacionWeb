@@ -67,6 +67,29 @@ Cambios al modelo: editar `schema.prisma` y ejecutar
 `npm run prisma:migrate --workspace backend -- --name descripcion`.
 La migración generada se versiona y se aplica sola en el siguiente despliegue.
 
+## APK para Android
+
+La app se empaqueta con [Capacitor](https://capacitorjs.com): la interfaz va
+dentro del APK y los datos se sincronizan con el servidor desplegado.
+
+Requisitos: JDK 21 y Android SDK (`ANDROID_HOME`).
+
+1. En `frontend/.env.android` poner la URL del servidor (sin `/api`):
+   `VITE_API_URL=https://tu-servidor.com`
+2. El backend ya acepta el origen del APK (`https://localhost`); no hay que
+   configurar CORS en el servidor.
+3. Generar el APK:
+
+```bash
+cd frontend
+npm run apk
+# → frontend/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Para instalarlo, copiar el `.apk` al teléfono y abrirlo (activar
+"Instalar apps desconocidas"), o con el cable USB: `adb install -r app-debug.apk`.
+El ícono se regenera desde `frontend/assets/` con `npx @capacitor/assets generate --android`.
+
 ## Documentación
 
 - [docs/arquitectura.md](docs/arquitectura.md) — diseño general y modelo de datos
