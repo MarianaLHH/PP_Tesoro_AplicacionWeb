@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { rutaApi } from './api';
 
 /**
  * Sesión del operador, guardada en el dispositivo.
@@ -80,7 +81,7 @@ export async function mensajeDeError(resp: Response): Promise<string> {
 export async function iniciarSesion(email: string, password: string): Promise<void> {
   let resp: Response;
   try {
-    resp = await fetch('/api/auth/login', {
+    resp = await fetch(rutaApi('/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -120,7 +121,7 @@ export async function pedirApi<T = void>(
   }
   let resp: Response;
   try {
-    resp = await fetch(`/api${ruta}`, {
+    resp = await fetch(rutaApi(ruta), {
       method: opciones.method ?? 'GET',
       headers: {
         Authorization: `Bearer ${sesion.token}`,

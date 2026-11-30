@@ -2,10 +2,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
+      // En el APK (modo android) los archivos ya están en el teléfono: sin service worker.
+      disable: mode === 'android',
       registerType: 'autoUpdate',
       manifest: {
         name: 'Tesoro — Compra y venta de oro',
@@ -31,4 +33,4 @@ export default defineConfig({
   ],
   // En desarrollo /api va al backend local; en producción la misma imagen sirve ambos.
   server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:3000' } },
-});
+}));
