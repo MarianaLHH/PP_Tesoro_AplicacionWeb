@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTema } from './tema';
 import { IconoLapiz, IconoLuna, IconoSalir, IconoSol, IconoUsuario } from './componentes/Iconos';
 import { db } from './db/db';
-import { sincronizar } from './db/sincronizar';
+import { reintentarRechazadas, sincronizar } from './db/sincronizar';
 import { cerrarSesion, useSesion, type Sesion } from './sesion';
 import Compras from './paginas/Compras';
 import NuevaCompra from './paginas/NuevaCompra';
@@ -23,7 +23,7 @@ import NavegacionMovil from './componentes/NavegacionMovil';
 /** Formularios a pantalla completa: en celular ocultan la barra inferior. */
 const RUTAS_FORMULARIO = ['/compras/nueva', '/ventas/nueva', '/inventario/fundir'];
 
-/** Cada cuánto se reintenta el envío mientras haya algo en la cola. */
+/** Cada cuánto se envía la cola y se traen los cambios de otros dispositivos. */
 const INTERVALO_SYNC_MS = 30_000;
 
 function useEnLinea() {
@@ -41,8 +41,9 @@ function useEnLinea() {
 }
 
 /**
- * Envía la cola al servidor: al abrir, al recuperar la red, cuando se encola
- * algo nuevo y, por si acaso, cada 30 s.
+ * Envía la cola al servidor y trae lo registrado en otros dispositivos: al
+ * abrir (en un dispositivo nuevo, la primera vuelta descarga todo), al
+ * recuperar la red, cuando se encola algo nuevo y cada 30 s.
  */
 function useSincronizacion(sesion: Sesion, enLinea: boolean, pendientes: number) {
   const puedeEnviar = enLinea && !sesion.vencida;
@@ -72,10 +73,11 @@ function EstadoConexion({
   pendientes: number;
   onReentrar: () => void;
 }) {
-  const rechazada = useLiveQuery(
-    () => db.outbox.filter((o) => !!o.rechazada).first(),
+  const rechazadas = useLiveQuery(
+    () => db.outbox.filter((o) => !!o.rechazada).toArray(),
     [],
   );
+  const rechazada = rechazadas?.[0];
 
   return (
     <div className={`estado-conexion ${enLinea ? 'en-linea' : 'sin-conexion'}`}>
@@ -83,9 +85,21 @@ function EstadoConexion({
       <span>{enLinea ? 'En línea' : 'Sin conexión'}</span>
       {pendientes > 0 && <span className="pendientes">{pendientes} por enviar</span>}
       {rechazada && (
-        <span className="pendientes rechazada" title={rechazada.ultimoError}>
-          ⚠ Envío detenido: {rechazada.ultimoError}
-        </span>
+        <>
+          <span className="pendientes rechazada" title={rechazada.ultimoError}>
+            ⚠ {rechazadas!.length === 1 ? '1 rechazada' : `${rechazadas!.length} rechazadas`}:{' '}
+            {rechazada.ultimoError}
+          </span>
+          {enLinea && !sesion.vencida && (
+            <button
+              type="button"
+              className="fantasma compacto"
+              onClick={() => void reintentarRechazadas()}
+            >
+              Reintentar
+            </button>
+          )}
+        </>
       )}
       {sesion.vencida && (
         <button type="button" className="fantasma compacto" onClick={onReentrar}>

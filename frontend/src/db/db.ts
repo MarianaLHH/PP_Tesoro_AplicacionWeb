@@ -185,7 +185,14 @@ export interface Outbox {
   creadoEn: string;
 }
 
+/** Valores sueltos del dispositivo, p. ej. el cursor de la última descarga. */
+export interface Meta {
+  clave: string;
+  valor: string;
+}
+
 const db = new Dexie('tesoro') as Dexie & {
+  meta: EntityTable<Meta, 'clave'>;
   clientes: EntityTable<Cliente, 'id'>;
   cotizaciones: EntityTable<Cotizacion, 'id'>;
   compras: EntityTable<Compra, 'id'>;
@@ -266,6 +273,11 @@ db.version(4).upgrade(async (tx) => {
         delete venta.margenBs;
       }
     });
+});
+
+/** v5: datos del dispositivo (cursor de descarga desde el servidor). */
+db.version(5).stores({
+  meta: 'clave',
 });
 
 export { db };
